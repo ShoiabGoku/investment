@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinDeck — Personal Finance Command Center</title>
+<style>
+  :root{
+    --bg:#0a0e17; --bg2:#0f1522; --card:#141c2e; --card2:#1a2338;
+    --border:#243049; --text:#e8edf7; --muted:#8b98b8; --dim:#5a6682;
+    --green:#22c55e; --red:#ef4444; --accent:#4f8ff7; --gold:#f5b942;
+    --purple:#a78bfa; --cyan:#22d3ee;
+    --radius:14px; --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.6;min-height:100vh}
+  ::selection{background:rgba(79,143,247,.35)}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(10,14,23,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .hwrap{max-width:1250px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-size:1.35rem;font-weight:800;letter-spacing:.5px}
+  .logo span{color:var(--accent)}
+  .logo small{display:block;font-size:.62rem;font-weight:500;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+  nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  nav button{background:transparent;border:1px solid transparent;color:var(--muted);padding:7px 14px;border-radius:9px;cursor:pointer;font-size:.86rem;font-family:inherit;font-weight:600;transition:.18s}
+  nav button:hover{color:var(--text);background:var(--card)}
+  nav button.active{color:var(--text);background:var(--card2);border-color:var(--border)}
+
+  main{max-width:1250px;margin:0 auto;padding:24px 20px 80px}
+  .tab{display:none}
+  .tab.active{display:block;animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  h2.sec{font-size:1.05rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin:26px 0 14px;display:flex;align-items:center;gap:10px}
+  h2.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .g2{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+  .tick .sym{font-size:.75rem;color:var(--muted);font-weight:700;letter-spacing:1px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+  .tick .px{font-size:1.45rem;font-weight:800;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+  .tick .chg{font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .up{color:var(--green)} .down{color:var(--red)}
+  .flat{color:var(--muted)}
+  .sub{font-size:.75rem;color:var(--muted)}
+  .skel{color:var(--dim);font-size:.85rem}
+
+  .statusbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:5px 14px;font-size:.78rem;color:var(--muted);font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+  .dot.live{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .dot.closed{background:var(--red)}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:8px 18px;font-weight:700;cursor:pointer;font-family:inherit;font-size:.85rem;transition:.15s}
+  .btn:hover{filter:brightness(1.15)}
+  .btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--border)}
+  .btn.sm{padding:5px 12px;font-size:.78rem}
+  .btn.danger{background:transparent;color:var(--red);border:1px solid var(--border)}
+
+  /* Term of day */
+  .totd{background:linear-gradient(135deg,#1a2338 0%,#141c2e 60%);border:1px solid var(--border);border-left:4px solid var(--gold);border-radius:var(--radius);padding:22px 24px;margin-bottom:20px}
+  .totd .tag{font-size:.68rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);font-weight:800}
+  .totd h3{font-size:1.5rem;margin:6px 0 8px}
+  .totd p{color:#c4cde0;max-width:900px}
+  .totd .cat{display:inline-block;margin-top:10px;font-size:.7rem;background:rgba(245,185,66,.12);color:var(--gold);padding:3px 10px;border-radius:999px;font-weight:700;letter-spacing:1px}
+
+  /* Learn modules */
+  .mod{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
+  .mod-head{display:flex;align-items:center;gap:14px;padding:16px 20px;cursor:pointer;user-select:none;transition:.15s}
+  .mod-head:hover{background:var(--card2)}
+  .mod-num{width:38px;height:38px;flex-shrink:0;border-radius:10px;background:var(--card2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent);font-size:.95rem}
+  .mod-head h3{font-size:1.02rem;flex:1}
+  .mod-head .mins{font-size:.72rem;color:var(--muted);white-space:nowrap}
+  .mod-head .chev{color:var(--muted);transition:.25s;font-size:.8rem}
+  .mod.open .chev{transform:rotate(180deg)}
+  .mod-body{display:none;padding:6px 22px 20px;border-top:1px solid var(--border);font-size:.93rem;color:#c9d2e4}
+  .mod.open .mod-body{display:block}
+  .mod-body h4{color:var(--text);margin:18px 0 6px;font-size:.98rem}
+  .mod-body ul{margin:6px 0 10px 20px}
+  .mod-body li{margin-bottom:5px}
+  .mod-body p{margin-bottom:9px}
+  .mod-body .ex{background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--cyan);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.88rem}
+  .mod-body .warn{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.25);border-left:3px solid var(--red);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.88rem}
+  .mod-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.86rem}
+  .mod-body th,.mod-body td{border:1px solid var(--border);padding:7px 10px;text-align:left}
+  .mod-body th{background:var(--bg2);color:var(--text)}
+  .done-row{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--border)}
+  .done-row input{width:17px;height:17px;accent-color:var(--green);cursor:pointer}
+  .done-row label{font-size:.85rem;color:var(--muted);cursor:pointer}
+  .mod.completed .mod-num{background:rgba(34,197,94,.15);color:var(--green);border-color:rgba(34,197,94,.4)}
+  .progressbar{height:8px;background:var(--card);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  .progressbar div{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0%;transition:.4s;border-radius:999px}
+
+  /* glossary */
+  .search{width:100%;background:var(--card);border:1px solid var(--border);border-radius:11px;color:var(--text);padding:12px 16px;font-size:.95rem;font-family:inherit;margin-bottom:14px}
+  .search:focus{outline:none;border-color:var(--accent)}
+  .catbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+  .catbar button{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:5px 13px;font-size:.75rem;cursor:pointer;font-family:inherit;font-weight:600}
+  .catbar button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .gterm{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:13px 16px}
+  .gterm b{color:var(--text);font-size:.95rem}
+  .gterm .gc{font-size:.65rem;color:var(--purple);letter-spacing:1px;text-transform:uppercase;font-weight:700;float:right;margin-top:3px}
+  .gterm p{font-size:.85rem;color:var(--muted);margin-top:4px}
+
+  /* calculators */
+  .calc label{display:block;font-size:.78rem;color:var(--muted);font-weight:700;letter-spacing:.5px;margin:10px 0 4px;text-transform:uppercase}
+  .calc input,.calc select{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:9px 12px;font-family:inherit;font-size:.95rem}
+  .calc input:focus{outline:none;border-color:var(--accent)}
+  .calc .res{margin-top:14px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+  .calc .res .big{font-size:1.4rem;font-weight:800;color:var(--green)}
+  .calc .res .row{display:flex;justify-content:space-between;font-size:.83rem;color:var(--muted);margin-top:4px}
+  .calc .res .row b{color:var(--text)}
+  .calc h3{margin-bottom:2px}
+  .calc .sub{margin-bottom:6px}
+
+  /* quiz */
+  .q{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:13px}
+  .q h4{margin-bottom:10px;font-size:.97rem}
+  .q .opt{display:block;background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:9px 14px;margin-bottom:7px;cursor:pointer;font-size:.88rem;transition:.15s}
+  .q .opt:hover{border-color:var(--accent)}
+  .q .opt.correct{border-color:var(--green);background:rgba(34,197,94,.12)}
+  .q .opt.wrong{border-color:var(--red);background:rgba(239,68,68,.12)}
+  .q .expl{display:none;margin-top:8px;font-size:.83rem;color:var(--muted);border-top:1px dashed var(--border);padding-top:8px}
+  .q.answered .expl{display:block}
+
+  /* notes & watchlist */
+  textarea#notes{width:100%;min-height:300px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:16px;font-family:inherit;font-size:.95rem;resize:vertical}
+  textarea#notes:focus{outline:none;border-color:var(--accent)}
+  .wl-add{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .wl-add input{flex:1;min-width:200px;background:var(--card);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:9px 13px;font-family:inherit}
+  .wl-add select{background:var(--card);border:1px solid var(--border);border-radius:9px;color:var(--text);padding:9px;font-family:inherit}
+  .wl-row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:11px;padding:11px 16px;margin-bottom:8px}
+  .wl-row .n{font-weight:700;flex:1}
+  .wl-row .p{font-variant-numeric:tabular-nums;font-weight:700}
+  .wl-row .c{font-size:.82rem;font-weight:700;width:80px;text-align:right;font-variant-numeric:tabular-nums}
+  .wl-row .x{background:none;border:none;color:var(--dim);cursor:pointer;font-size:1rem}
+  .wl-row .x:hover{color:var(--red)}
+
+  .links a{color:var(--accent);text-decoration:none;font-size:.83rem}
+  .links a:hover{text-decoration:underline}
+  .disclaimer{margin-top:40px;font-size:.75rem;color:var(--dim);border-top:1px solid var(--border);padding-top:16px;text-align:center}
+  .updated{font-size:.72rem;color:var(--dim)}
+  @media(max-width:640px){ .g2{grid-template-columns:1fr} nav{width:100%} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="logo">Fin<span>Deck</span><small>Personal Finance Command Center</small></div>
+    <nav id="nav">
+      <button data-tab="markets" class="active">📊 Markets</button>
+      <button data-tab="learn">🎓 Learn</button>
+      <button data-tab="glossary">📖 Glossary</button>
+      <button data-tab="calc">🧮 Calculators</button>
+      <button data-tab="quiz">❓ Daily Quiz</button>
+      <button data-tab="my">📝 My Desk</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ MARKETS ============ -->
+<section class="tab active" id="tab-markets">
+  <div class="totd" id="totd"></div>
+
+  <div class="statusbar">
+    <span class="pill"><span class="dot" id="nse-dot"></span> NSE India <span id="nse-status">—</span></span>
+    <span class="pill"><span class="dot" id="nyse-dot"></span> NYSE / Nasdaq <span id="nyse-status">—</span></span>
+    <span class="pill">🕐 IST <b id="ist-clock" style="color:var(--text)">--:--</b></span>
+    <button class="btn sm" id="refresh" style="margin-left:auto">↻ Refresh data</button>
+    <span class="updated" id="updated"></span>
+  </div>
+
+  <h2 class="sec">🇮🇳 Indian Indices</h2>
+  <div class="grid g4" id="in-indices"></div>
+
+  <h2 class="sec">🌍 World Indices</h2>
+  <div class="grid g4" id="world-indices"></div>
+
+  <h2 class="sec">₿ Cryptocurrency <span class="sub" style="text-transform:none;letter-spacing:0">(live · CoinGecko)</span></h2>
+  <div class="grid g4" id="crypto"></div>
+
+  <h2 class="sec">💱 Currencies</h2>
+  <div class="grid g4" id="forex"></div>
+
+  <h2 class="sec">🔗 Quick research links</h2>
+  <div class="card links">
+    <b style="font-size:.85rem">India:</b>
+    <a href="https://www.nseindia.com" target="_blank">NSE</a> ·
+    <a href="https://www.bseindia.com" target="_blank">BSE</a> ·
+    <a href="https://www.moneycontrol.com" target="_blank">Moneycontrol</a> ·
+    <a href="https://www.screener.in" target="_blank">Screener.in</a> ·
+    <a href="https://www.valueresearchonline.com" target="_blank">Value Research (MF)</a> ·
+    <a href="https://www.sebi.gov.in" target="_blank">SEBI</a> ·
+    <a href="https://www.rbi.org.in" target="_blank">RBI</a>
+    <br><b style="font-size:.85rem">Global:</b>
+    <a href="https://www.tradingview.com" target="_blank">TradingView</a> ·
+    <a href="https://finance.yahoo.com" target="_blank">Yahoo Finance</a> ·
+    <a href="https://www.investing.com" target="_blank">Investing.com</a> ·
+    <a href="https://www.coingecko.com" target="_blank">CoinGecko</a> ·
+    <a href="https://www.investopedia.com" target="_blank">Investopedia</a>
+  </div>
+</section>
+
+<!-- ============ LEARN ============ -->
+<section class="tab" id="tab-learn">
+  <h2 class="sec">Your learning path — from zero to confident</h2>
+  <p class="sub" style="margin-bottom:4px">Work top to bottom. Each module builds on the last. Tick "mark complete" and your progress is saved on this device.</p>
+  <div class="progressbar"><div id="prog-fill"></div></div>
+  <p class="sub" id="prog-text" style="margin-bottom:18px"></p>
+  <div id="modules"></div>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="tab" id="tab-glossary">
+  <h2 class="sec">Financial glossary — <span id="gcount"></span> terms</h2>
+  <input class="search" id="gsearch" placeholder="Search a term… e.g. P/E ratio, SIP, repo rate">
+  <div class="catbar" id="gcats"></div>
+  <div class="grid g3" id="glist"></div>
+</section>
+
+<!-- ============ CALCULATORS ============ -->
+<section class="tab" id="tab-calc">
+  <h2 class="sec">Money math — see compounding with your own numbers</h2>
+  <div class="grid g2">
+
+    <div class="card calc">
+      <h3>📈 SIP Calculator</h3>
+      <p class="sub">What a fixed monthly investment grows into (mutual funds / index funds).</p>
+      <label>Monthly investment (₹)</label><input type="number" id="sip-p" value="5000">
+      <label>Expected annual return (%)</label><input type="number" id="sip-r" value="12" step="0.5">
+      <label>Years</label><input type="number" id="sip-y" value="15">
+      <div class="res"><div class="big" id="sip-fv">—</div>
+        <div class="row"><span>You invest</span><b id="sip-inv">—</b></div>
+        <div class="row"><span>Wealth gained</span><b id="sip-gain">—</b></div>
+      </div>
+    </div>
+
+    <div class="card calc">
+      <h3>🏦 FD Maturity Calculator</h3>
+      <p class="sub">Fixed deposit with quarterly compounding (how Indian banks do it).</p>
+      <label>Deposit amount (₹)</label><input type="number" id="fd-p" value="100000">
+      <label>Interest rate (% p.a.)</label><input type="number" id="fd-r" value="7" step="0.1">
+      <label>Years</label><input type="number" id="fd-y" value="5" step="0.5">
+      <div class="res"><div class="big" id="fd-fv">—</div>
+        <div class="row"><span>Interest earned</span><b id="fd-int">—</b></div>
+        <div class="row"><span>Note</span><b style="font-weight:500;color:var(--muted)">FD interest is taxable at your slab rate</b></div>
+      </div>
+    </div>
+
+    <div class="card calc">
+      <h3>🚀 Lumpsum / CAGR</h3>
+      <p class="sub">One-time investment growth, or find the CAGR between two values.</p>
+      <label>Initial amount (₹)</label><input type="number" id="ls-p" value="100000">
+      <label>Annual return / CAGR (%)</label><input type="number" id="ls-r" value="12" step="0.5">
+      <label>Years</label><input type="number" id="ls-y" value="10">
+      <div class="res"><div class="big" id="ls-fv">—</div>
+        <div class="row"><span>Multiple of money</span><b id="ls-x">—</b></div>
+        <div class="row"><span>Rule of 72: doubles every</span><b id="ls-72">—</b></div>
+      </div>
+    </div>
+
+    <div class="card calc">
+      <h3>🏠 EMI Calculator</h3>
+      <p class="sub">Loan EMI — see how much of your payment is pure interest.</p>
+      <label>Loan amount (₹)</label><input type="number" id="emi-p" value="2500000">
+      <label>Interest rate (% p.a.)</label><input type="number" id="emi-r" value="8.5" step="0.1">
+      <label>Tenure (years)</label><input type="number" id="emi-y" value="20">
+      <div class="res"><div class="big" id="emi-m">—</div>
+        <div class="row"><span>Total paid</span><b id="emi-tot">—</b></div>
+        <div class="row"><span>Total interest</span><b id="emi-int">—</b></div>
+      </div>
+    </div>
+
+    <div class="card calc">
+      <h3>🎈 Inflation Reality Check</h3>
+      <p class="sub">What today's money will actually be worth later. This is why "safe" isn't always safe.</p>
+      <label>Amount today (₹)</label><input type="number" id="inf-p" value="100000">
+      <label>Inflation rate (%)</label><input type="number" id="inf-r" value="6" step="0.5">
+      <label>Years</label><input type="number" id="inf-y" value="20">
+      <div class="res"><div class="big" id="inf-fv" style="color:var(--red)">—</div>
+        <div class="row"><span>Purchasing power lost</span><b id="inf-lost">—</b></div>
+        <div class="row"><span>You'd need this much then</span><b id="inf-need">—</b></div>
+      </div>
+    </div>
+
+    <div class="card calc">
+      <h3>🎯 Goal Planner</h3>
+      <p class="sub">How much to invest monthly to reach a target amount.</p>
+      <label>Target amount (₹)</label><input type="number" id="goal-t" value="10000000">
+      <label>Expected annual return (%)</label><input type="number" id="goal-r" value="12" step="0.5">
+      <label>Years available</label><input type="number" id="goal-y" value="20">
+      <div class="res"><div class="big" id="goal-m">—</div>
+        <div class="row"><span>Required monthly SIP</span><b>to hit your target</b></div>
+        <div class="row"><span>Total you'd invest</span><b id="goal-inv">—</b></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section class="tab" id="tab-quiz">
+  <h2 class="sec">Daily quiz — 5 fresh questions every day</h2>
+  <p class="sub" style="margin-bottom:14px">Questions rotate daily from a bank. Click an answer to check yourself — explanations included. Score: <b id="quiz-score" style="color:var(--text)">0 / 0</b></p>
+  <div id="quizbox"></div>
+</section>
+
+<!-- ============ MY DESK ============ -->
+<section class="tab" id="tab-my">
+  <h2 class="sec">⭐ Watchlist</h2>
+  <p class="sub" style="margin-bottom:10px">Track crypto (by CoinGecko id like <i>bitcoin, solana</i>) or stocks/indices (by Yahoo symbol like <i>RELIANCE.NS, TCS.NS, AAPL, ^NSEI</i>).</p>
+  <div class="wl-add">
+    <select id="wl-type"><option value="crypto">Crypto</option><option value="stock">Stock / Index</option></select>
+    <input id="wl-input" placeholder="e.g. bitcoin  or  RELIANCE.NS">
+    <button class="btn" id="wl-add-btn">+ Add</button>
+  </div>
+  <div id="wl-list"></div>
+
+  <h2 class="sec">📝 Notes & learnings journal</h2>
+  <p class="sub" style="margin-bottom:10px">Write down what you learned today, terms to revisit, mistakes to avoid. Auto-saved on this device.</p>
+  <textarea id="notes" placeholder="e.g. 4 Jul — learned what P/E ratio means. Nifty P/E today ≈ 22. Check what 'repo rate' does to FD rates…"></textarea>
+  <p class="sub" id="notes-status" style="margin-top:6px"></p>
+
+  <h2 class="sec">💾 Backup & restore</h2>
+  <p class="sub" style="margin-bottom:10px">Everything (notes, watchlist, learning progress, quiz history) lives only in this browser. Export a backup file to keep it safe or move it to another device.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <button class="btn ghost" id="exp-btn">⬇ Export backup</button>
+    <label class="btn ghost" style="cursor:pointer">⬆ Import backup<input type="file" id="imp-file" accept=".json,application/json" style="display:none"></label>
+    <span class="sub" id="backup-status"></span>
+  </div>
+</section>
+
+<div class="disclaimer">
+  FinDeck is a personal learning tool. Market data comes from free public APIs (CoinGecko, Frankfurter, Yahoo Finance via proxy) and can be delayed or unavailable.
+  Nothing here is investment advice — it's your study desk. Verify numbers before acting, and never invest money you can't afford to lose.
+</div>
+
+</main>
+
+<script>
+/* ================= DATA: GLOSSARY ================= */
+const GLOSSARY = [
+ // — Stock market
+ {t:"Share / Equity", c:"Stocks", d:"A unit of ownership in a company. Own a share of Reliance and you own a tiny slice of the business — its profits, growth, and risks."},
+ {t:"Stock Exchange", c:"Stocks", d:"A regulated marketplace where shares are bought and sold. India: NSE and BSE. USA: NYSE and Nasdaq."},
+ {t:"Sensex", c:"Stocks", d:"BSE's index of 30 large Indian companies. When news says 'market went up', they usually mean Sensex or Nifty rose."},
+ {t:"Nifty 50", c:"Stocks", d:"NSE's index of India's 50 largest companies by market value. The most-watched benchmark of the Indian market's health."},
+ {t:"Index", c:"Stocks", d:"A basket of stocks used to measure a market segment. S&P 500 tracks 500 big US firms; Bank Nifty tracks Indian banks."},
+ {t:"Market Capitalisation", c:"Stocks", d:"Share price × total shares = the company's total market value. Large-cap (top 100 in India), mid-cap (101–250), small-cap (rest)."},
+ {t:"Bull Market", c:"Stocks", d:"A prolonged period of rising prices and optimism. Named because a bull attacks upward with its horns."},
+ {t:"Bear Market", c:"Stocks", d:"A fall of 20%+ from recent highs with pessimism. A bear swipes downward — hence falling market."},
+ {t:"IPO", c:"Stocks", d:"Initial Public Offering — the first time a private company sells shares to the public and lists on an exchange."},
+ {t:"Dividend", c:"Stocks", d:"A portion of profit a company pays to shareholders, usually per share. Not all companies pay one — growth firms often reinvest instead."},
+ {t:"P/E Ratio", c:"Stocks", d:"Price ÷ Earnings per share. Roughly: how many rupees you pay for ₹1 of annual profit. High P/E = expensive or high growth expected."},
+ {t:"EPS", c:"Stocks", d:"Earnings Per Share — net profit ÷ number of shares. The 'E' in P/E. Growing EPS over years is a healthy sign."},
+ {t:"Book Value", c:"Stocks", d:"Company's net assets (assets − liabilities) per share. P/B ratio compares price to this; banks are often valued on P/B."},
+ {t:"ROE", c:"Stocks", d:"Return on Equity — profit generated per rupee of shareholder money. Consistently above ~15% suggests an efficient business."},
+ {t:"Blue Chip", c:"Stocks", d:"A large, established, financially sound company with a long record — e.g., HDFC Bank, TCS, Infosys. Lower risk, steadier returns."},
+ {t:"Volatility", c:"Stocks", d:"How wildly a price swings. High volatility = bigger moves both ways. India VIX measures expected Nifty volatility."},
+ {t:"Liquidity", c:"Stocks", d:"How easily you can buy/sell without moving the price. Large-caps are liquid; tiny small-caps may be hard to exit."},
+ {t:"Circuit Breaker", c:"Stocks", d:"Exchange-imposed halt when an index or stock moves too much (e.g., ±10%, ±15%, ±20%) — a cooling-off mechanism against panic."},
+ {t:"Demat Account", c:"Stocks", d:"Dematerialised account holding your shares electronically (with NSDL/CDSL). You need one plus a broker to trade in India."},
+ {t:"Stockbroker", c:"Stocks", d:"SEBI-registered intermediary that executes your orders on the exchange — e.g., Zerodha, Groww, Upstox, ICICI Direct."},
+ {t:"Limit Order", c:"Stocks", d:"An order to buy/sell only at your specified price or better. Safer than market orders for illiquid stocks."},
+ {t:"Market Order", c:"Stocks", d:"Buy/sell immediately at the best available price. Fast but you accept whatever the market gives."},
+ {t:"Stop-Loss", c:"Stocks", d:"An order that automatically exits your position if price falls to a set level — capping your loss. Discipline in code form."},
+ {t:"T+1 Settlement", c:"Stocks", d:"In India, shares/money settle one working day after the trade. Sell today, money is usable tomorrow."},
+ {t:"52-Week High/Low", c:"Stocks", d:"The highest and lowest price in the past year — a quick gauge of where the stock stands in its range."},
+ {t:"FII / DII", c:"Stocks", d:"Foreign and Domestic Institutional Investors. Their daily buy/sell numbers move Indian markets — big FII selling often drags indices down."},
+ {t:"SEBI", c:"Stocks", d:"Securities and Exchange Board of India — the market regulator. Protects investors, licenses brokers, punishes fraud."},
+ {t:"Insider Trading", c:"Stocks", d:"Trading on non-public company information. Illegal — SEBI actively prosecutes it."},
+ {t:"Portfolio", c:"Stocks", d:"Everything you own across assets — stocks, funds, FDs, gold. Diversifying a portfolio reduces the damage any one bet can do."},
+ {t:"Diversification", c:"Stocks", d:"Spreading money across assets/sectors so one failure doesn't sink you. The only 'free lunch' in investing."},
+ {t:"Averaging Down", c:"Stocks", d:"Buying more as price falls to lower your average cost. Powerful with quality assets, dangerous with junk — you may just own more junk."},
+ {t:"Candlestick", c:"Stocks", d:"A chart element showing open, high, low, close for a period. Green = closed higher, red = closed lower. Basis of technical analysis."},
+ {t:"Support & Resistance", c:"Stocks", d:"Price levels where a stock historically stops falling (support) or rising (resistance). Traders watch for breaks of these levels."},
+ {t:"Moving Average", c:"Stocks", d:"Average price over the last N days, plotted as a line. 50-DMA and 200-DMA crossovers are classic trend signals."},
+ {t:"RSI", c:"Stocks", d:"Relative Strength Index (0–100). Above 70 = possibly overbought, below 30 = possibly oversold. A momentum thermometer."},
+ // — Mutual funds
+ {t:"Mutual Fund", c:"Mutual Funds", d:"A pool of money from many investors, managed by professionals, invested in stocks/bonds. You buy 'units' of the pool."},
+ {t:"NAV", c:"Mutual Funds", d:"Net Asset Value — the per-unit price of a mutual fund, calculated daily. Your value = units × NAV."},
+ {t:"SIP", c:"Mutual Funds", d:"Systematic Investment Plan — investing a fixed amount monthly into a fund. Automates discipline and averages your purchase price."},
+ {t:"Expense Ratio", c:"Mutual Funds", d:"Annual fee a fund charges, as % of your money. 0.2% (index funds) vs 1.5–2% (active funds) compounds into a huge difference over decades."},
+ {t:"Index Fund", c:"Mutual Funds", d:"A fund that simply copies an index like Nifty 50 at very low cost. Most active funds fail to beat it over long periods."},
+ {t:"ETF", c:"Mutual Funds", d:"Exchange-Traded Fund — like an index fund but trades on the exchange like a stock, all day, at market price."},
+ {t:"ELSS", c:"Mutual Funds", d:"Equity-Linked Savings Scheme — a tax-saving mutual fund under Section 80C (old regime) with a 3-year lock-in, the shortest among 80C options."},
+ {t:"Exit Load", c:"Mutual Funds", d:"A small fee (often 1%) if you withdraw from a fund within a set period (often 1 year). Discourages hot money."},
+ {t:"AUM", c:"Mutual Funds", d:"Assets Under Management — total money a fund manages. Very large AUM can make it harder for small/mid-cap funds to be nimble."},
+ {t:"Direct vs Regular Plan", c:"Mutual Funds", d:"Direct plans skip the distributor's commission, so the expense ratio is lower — same fund, more of the return stays with you."},
+ {t:"XIRR", c:"Mutual Funds", d:"The correct way to measure returns when you invest at multiple times (like SIPs) — an annualised rate accounting for timing of each cash flow."},
+ {t:"Rupee-Cost Averaging", c:"Mutual Funds", d:"By investing the same amount monthly, you automatically buy more units when prices are low and fewer when high."},
+ // — Fixed income
+ {t:"Fixed Deposit (FD)", c:"Fixed Income", d:"You lend a bank money for a fixed term at a fixed rate. Safe (insured up to ₹5 lakh by DICGC per bank) but interest is fully taxable."},
+ {t:"Recurring Deposit (RD)", c:"Fixed Income", d:"An FD you build monthly — deposit a fixed sum every month for a term. Good for forced saving toward a near goal."},
+ {t:"PPF", c:"Fixed Income", d:"Public Provident Fund — 15-year government scheme, currently ~7.1%, completely tax-free (EEE). One of India's best safe instruments."},
+ {t:"EPF", c:"Fixed Income", d:"Employees' Provident Fund — mandatory retirement saving for salaried employees; employer matches your 12% contribution. ~8%+ interest, largely tax-free."},
+ {t:"NPS", c:"Fixed Income", d:"National Pension System — low-cost retirement product mixing equity and debt; extra tax deduction under 80CCD(1B). Locked till 60 mostly."},
+ {t:"Bond", c:"Fixed Income", d:"A loan you give to a government or company; they pay interest (coupon) and return principal at maturity. Bond prices fall when interest rates rise."},
+ {t:"G-Sec / Treasury", c:"Fixed Income", d:"Government securities — bonds issued by the government, the safest rupee asset. Buyable via RBI Retail Direct."},
+ {t:"Yield", c:"Fixed Income", d:"The effective annual return of a bond at its current price. The 10-year G-Sec yield is the benchmark 'risk-free rate' for India."},
+ {t:"Credit Rating", c:"Fixed Income", d:"AAA to D grades of a borrower's ability to repay (CRISIL, ICRA). Higher yield on a lower-rated bond is payment for higher default risk."},
+ {t:"DICGC Insurance", c:"Fixed Income", d:"Deposit insurance: up to ₹5 lakh per depositor per bank (principal + interest) is protected even if the bank fails."},
+ {t:"Sovereign Gold Bond", c:"Fixed Income", d:"Government bond tracking gold price plus 2.5% yearly interest; capital gains tax-free if held to 8-year maturity. Better than physical gold for investing."},
+ {t:"Laddering", c:"Fixed Income", d:"Splitting money into FDs/bonds of different maturities (1y, 2y, 3y…) so something matures regularly and you're not locked into one rate."},
+ // — Economy
+ {t:"Inflation", c:"Economy", d:"The rate at which prices rise and money loses purchasing power. At 6%, prices double in ~12 years. Your returns must beat inflation to grow in real terms."},
+ {t:"Repo Rate", c:"Economy", d:"The rate at which RBI lends to banks. RBI's main lever: raise it to cool inflation (loans & FDs get pricier), cut it to boost growth."},
+ {t:"CPI", c:"Economy", d:"Consumer Price Index — the official measure of retail inflation in India. RBI targets 4% (±2%)."},
+ {t:"GDP", c:"Economy", d:"Gross Domestic Product — the total value of goods and services a country produces. Its growth rate is the headline economic scorecard."},
+ {t:"Fiscal Deficit", c:"Economy", d:"How much more the government spends than it earns, funded by borrowing. Large deficits can push up interest rates and inflation."},
+ {t:"Monetary Policy", c:"Economy", d:"Central bank actions (rates, liquidity) to control inflation and support growth. RBI's MPC meets every two months; the US Fed's FOMC ~8 times a year."},
+ {t:"Federal Reserve (Fed)", c:"Economy", d:"The US central bank. Its rate decisions move global markets — when the Fed hikes, money often leaves emerging markets like India."},
+ {t:"Recession", c:"Economy", d:"A significant, sustained decline in economic activity — commonly flagged by two consecutive quarters of shrinking GDP."},
+ {t:"Currency Depreciation", c:"Economy", d:"When the rupee weakens vs the dollar, imports (oil, electronics) cost more, fueling inflation; exporters (IT firms) benefit."},
+ {t:"Forex Reserves", c:"Economy", d:"Foreign currency the RBI holds (~$600B+). A buffer to defend the rupee and pay for imports during shocks."},
+ {t:"Basis Point", c:"Economy", d:"1/100th of a percentage point. 'RBI hiked 25 bps' = 0.25%. The standard unit for talking about rates."},
+ // — Crypto
+ {t:"Blockchain", c:"Crypto", d:"A shared, tamper-resistant digital ledger maintained by many computers instead of one authority. The technology under all cryptocurrencies."},
+ {t:"Bitcoin (BTC)", c:"Crypto", d:"The first cryptocurrency (2009). Fixed supply of 21 million coins — pitched as 'digital gold'. Extremely volatile vs traditional assets."},
+ {t:"Ethereum (ETH)", c:"Crypto", d:"A blockchain that runs programmable 'smart contracts' — the base layer for DeFi, NFTs, and thousands of tokens."},
+ {t:"Altcoin", c:"Crypto", d:"Any cryptocurrency other than Bitcoin. Ranges from serious projects to outright scams — risk varies wildly."},
+ {t:"Stablecoin", c:"Crypto", d:"A crypto token pegged to a currency, e.g., USDT/USDC ≈ $1. Used to park money between trades; peg can break in a crisis."},
+ {t:"Wallet (Crypto)", c:"Crypto", d:"Software or hardware storing your private keys. 'Not your keys, not your coins' — coins on an exchange are IOUs until withdrawn."},
+ {t:"Private Key / Seed Phrase", c:"Crypto", d:"The secret that controls your crypto. Anyone with it owns your coins; lose it and no one can recover them."},
+ {t:"Halving", c:"Crypto", d:"Every ~4 years Bitcoin's new-coin issuance halves, cutting supply growth. Historically preceded major bull runs — no guarantee it repeats."},
+ {t:"Crypto Tax (India)", c:"Crypto", d:"Flat 30% tax on crypto gains + 1% TDS on trades above thresholds. Losses can't offset other income or other crypto gains — harsh by design."},
+ {t:"DeFi", c:"Crypto", d:"Decentralised Finance — lending, trading, earning interest via smart contracts with no bank. High yield often means high, poorly-visible risk."},
+ {t:"Market Cap (Crypto)", c:"Crypto", d:"Price × circulating supply. A ₹5 coin isn't 'cheaper' than a ₹50,000 coin — market cap, not unit price, tells the real size."},
+ // — Derivatives
+ {t:"Derivative", c:"Derivatives", d:"A contract whose value derives from an underlying asset (stock, index, commodity). Futures and options are the main types."},
+ {t:"Futures", c:"Derivatives", d:"An obligation to buy/sell an asset at a set price on a set date. Leveraged — small margin controls a big position, so gains AND losses multiply."},
+ {t:"Option", c:"Derivatives", d:"The right (not obligation) to buy (call) or sell (put) at a strike price before expiry. Buyers risk only the premium; sellers face large risk."},
+ {t:"Call & Put", c:"Derivatives", d:"Call = bet/protection on price going up. Put = bet/protection on price going down. Buying puts is like insurance for your portfolio."},
+ {t:"Premium", c:"Derivatives", d:"The price you pay to buy an option. It decays with time (theta) — an option is a melting ice cube."},
+ {t:"Strike Price", c:"Derivatives", d:"The pre-agreed price at which an option can be exercised. Distance between strike and market price drives the option's value."},
+ {t:"Expiry", c:"Derivatives", d:"The date a derivative contract ends. Index options in India expire weekly — expiry days are notoriously volatile."},
+ {t:"Leverage", c:"Derivatives", d:"Controlling a large position with little money. A 5× levered position turns a 20% fall into a 100% wipeout. The #1 account-killer."},
+ {t:"Margin", c:"Derivatives", d:"Collateral your broker locks to let you hold a leveraged position. If losses eat it, you get a margin call — add funds or be force-closed."},
+ {t:"Hedging", c:"Derivatives", d:"Using derivatives to reduce risk you already have — e.g., buying puts to protect a stock portfolio. The legitimate purpose of F&O."},
+ {t:"F&O Reality Check", c:"Derivatives", d:"SEBI's own study: ~9 out of 10 individual F&O traders lose money, averaging ₹1.1 lakh lost per year. Treat F&O as advanced, not as a shortcut."},
+ // — Insurance
+ {t:"Term Insurance", c:"Insurance", d:"Pure life cover: pay a small premium; if you die during the term, your family gets the sum assured. No maturity payout — that's why it's cheap and efficient."},
+ {t:"Health Insurance", c:"Insurance", d:"Covers hospital bills. One surgery can erase years of savings — this is the first policy anyone should buy, even before investing."},
+ {t:"Premium", c:"Insurance", d:"What you pay the insurer, monthly or yearly, to keep the policy active. Priced from your age, health, cover size and term."},
+ {t:"Sum Assured", c:"Insurance", d:"The amount the insurer pays on a claim. Thumb rule for life cover: 10–15× your annual income."},
+ {t:"Claim Settlement Ratio", c:"Insurance", d:"% of claims an insurer actually paid. Check this (and complaint volumes) before buying — a cheap policy that doesn't pay is worthless."},
+ {t:"ULIP", c:"Insurance", d:"Unit-Linked Insurance Plan — mixes insurance with investment, usually doing both poorly with high charges. 'Buy term, invest the rest' usually beats it."},
+ {t:"Endowment Plan", c:"Insurance", d:"Insurance + guaranteed savings products returning ~4–5%. Popular, heavily sold on commission, and generally beaten by term + PPF/index funds."},
+ {t:"Rider", c:"Insurance", d:"An add-on to a base policy — accidental death, critical illness, premium waiver. Cheap way to widen cover; read exclusions."},
+ {t:"Deductible / Co-pay", c:"Insurance", d:"The part of a claim YOU pay before insurance kicks in. Higher deductible = lower premium. Common in health and motor policies."},
+ {t:"No-Claim Bonus", c:"Insurance", d:"Reward for claim-free years — higher cover (health) or premium discount (motor). One reason not to claim tiny amounts."},
+ {t:"Waiting Period", c:"Insurance", d:"Health policies exclude pre-existing diseases for 2–4 years and some treatments initially. Buy young, before you need it."},
+ {t:"IRDAI", c:"Insurance", d:"Insurance Regulatory and Development Authority of India — the insurance watchdog, like SEBI for markets."},
+ {t:"Free-Look Period", c:"Insurance", d:"15–30 days after buying a policy when you can return it for a refund. Use it if you were mis-sold."},
+ // — Tax & personal finance
+ {t:"LTCG / STCG", c:"Tax", d:"Capital gains tax. Indian equity: gains under 1 year = STCG (20%); over 1 year = LTCG (12.5% above ₹1.25 lakh/yr exemption)."},
+ {t:"Section 80C", c:"Tax", d:"Old-regime deduction up to ₹1.5 lakh/yr for PPF, ELSS, EPF, life premiums, etc. Not available in the new regime."},
+ {t:"New vs Old Tax Regime", c:"Tax", d:"New regime: lower slab rates, almost no deductions (default now). Old: higher rates but deductions (80C, HRA…). Compare yearly — the better one depends on your deductions."},
+ {t:"TDS", c:"Tax", d:"Tax Deducted at Source — banks cut TDS on FD interest above ₹40k–50k/yr; employers on salary. Adjusted against your final tax when filing ITR."},
+ {t:"ITR", c:"Tax", d:"Income Tax Return — the annual filing declaring income and tax. Required even to claim refunds of excess TDS."},
+ {t:"Indexation", c:"Tax", d:"Adjusting purchase cost for inflation to reduce taxable gains — now mostly removed for financial assets, still relevant for some property cases."},
+ {t:"Emergency Fund", c:"Personal Finance", d:"6+ months of expenses in liquid form (savings/FD/liquid fund) before any investing. It's what stops you selling investments in a crash."},
+ {t:"50/30/20 Rule", c:"Personal Finance", d:"A starter budget: 50% needs, 30% wants, 20% savings/investments. Adjust the ratios; keep the habit."},
+ {t:"Net Worth", c:"Personal Finance", d:"Everything you own minus everything you owe. The single number that measures financial progress — track it quarterly."},
+ {t:"Compounding", c:"Personal Finance", d:"Earning returns on your returns. ₹10k/month at 12% = ~₹50 lakh in 15 years, ~₹3.5 crore in 30. Time matters more than amount."},
+ {t:"Asset Allocation", c:"Personal Finance", d:"Your split between equity, debt, gold, cash. Determines most of your outcome — more than picking individual stocks does."},
+ {t:"Credit Score (CIBIL)", c:"Personal Finance", d:"300–900 score of your repayment history. 750+ gets you loans at better rates. Pay cards in full and on time; don't max limits."},
+ {t:"Ponzi Scheme", c:"Personal Finance", d:"A fraud paying old investors with new investors' money. Guaranteed high returns = the reddest flag in finance. If it sounds too good, it is."},
+];
+
+/* ================= DATA: MODULES ================= */
+const MODULES = [
+{id:"m1",mins:"10 min",title:"Money Basics — the rules of the game",body:`
+<p>Before markets, three ideas explain almost everything in finance:</p>
+<h4>1. Inflation is the silent enemy</h4>
+<p>Prices in India rise ~5–6% a year. Money sitting idle <b>loses half its purchasing power in ~12 years</b>. So "doing nothing" with money is itself a losing investment. Every financial decision is really a race against inflation.</p>
+<h4>2. Compounding is the silent ally</h4>
+<p>Returns earn returns. The formula: <b>FV = P × (1+r)<sup>n</sup></b>. The magic is in <i>n</i> (time), not <i>P</i> (amount). Starting at 22 with ₹5,000/month beats starting at 32 with ₹15,000/month. Play with the SIP calculator to feel this.</p>
+<div class="ex"><b>Rule of 72:</b> 72 ÷ return% ≈ years to double. At 12%, money doubles every 6 years; at 6% (FD after tax ≈ inflation), it barely holds its value.</div>
+<h4>3. Risk and return are permanently married</h4>
+<p>Higher return always means higher risk — more volatility, or more chance of loss. Anyone offering high return with "no risk" is lying or hiding the risk. The skill isn't avoiding risk; it's taking <b>deliberate, priced</b> risk.</p>
+<h4>Order of operations (do these in sequence)</h4>
+<ul>
+<li><b>1.</b> Emergency fund — 6 months of expenses in savings/FD/liquid fund</li>
+<li><b>2.</b> Health insurance for yourself/family, term life if anyone depends on your income</li>
+<li><b>3.</b> Kill high-interest debt (credit cards at 36–42% beat any investment return)</li>
+<li><b>4.</b> Only then: invest — long-term money into equity, near-term money into debt/FD</li>
+</ul>`},
+{id:"m2",mins:"15 min",title:"Stock Market 101 — what it is and how it actually works",body:`
+<h4>What a share really is</h4>
+<p>A company needs money to grow. It can borrow (bonds) or sell ownership pieces (shares). Buy a share and you own a slice of a real business — you gain if it grows (price + dividends), lose if it shrinks. <b>A stock is not a lottery ticket; it's a business.</b></p>
+<h4>The plumbing (India)</h4>
+<ul>
+<li><b>Exchanges:</b> NSE & BSE — the marketplaces. Open Mon–Fri, 9:15 AM–3:30 PM IST.</li>
+<li><b>Broker:</b> your gateway (Zerodha, Groww, etc.). Places orders on the exchange for you.</li>
+<li><b>Demat account:</b> holds shares electronically at NSDL/CDSL — <i>not</i> with the broker, which protects you if the broker fails.</li>
+<li><b>SEBI:</b> the referee. Regulates everyone above.</li>
+<li><b>Settlement:</b> T+1 — trade today, ownership/money settles next working day.</li>
+</ul>
+<h4>Why do prices move?</h4>
+<p>Every second, buyers and sellers negotiate. Price is simply <b>the last agreed deal</b>. It moves on: company results, sector news, interest rates, FII/DII flows, global cues, and — heavily in the short term — pure emotion. Short-term price = voting machine (popularity); long-term price = weighing machine (actual profits). That's Benjamin Graham's most useful idea.</p>
+<h4>Reading the day's market</h4>
+<ul>
+<li><b>Nifty 50 / Sensex</b> up → big Indian companies collectively gained.</li>
+<li><b>Bank Nifty</b> — banks are ~⅓ of the market; often leads the move.</li>
+<li><b>India VIX</b> up → fear rising, bigger swings expected.</li>
+<li><b>FII/DII data</b> (published daily) — foreigners selling heavily usually pressures the market.</li>
+<li>US markets (S&P 500, Nasdaq) overnight + Asian markets in the morning set the opening mood — this is the "global cues" you hear on news.</li>
+</ul>
+<div class="ex"><b>Order types you'll actually use:</b> Market order (buy now at best price), Limit order (only at my price), Stop-loss (auto-exit if it falls to X). CNC = delivery (own the shares), MIS = intraday (auto-squared same day — avoid as a beginner).</div>
+<div class="warn"><b>Beginner trap:</b> intraday trading and F&O look like fast money. SEBI's data says ~90% of retail F&O traders lose. Your first year's edge is buying quality and doing nothing — boring wins.</div>`},
+{id:"m3",mins:"15 min",title:"How to judge a stock — fundamentals & technicals",body:`
+<h4>Fundamental analysis — judging the business</h4>
+<table>
+<tr><th>Metric</th><th>What it tells you</th><th>Healthy-ish sign</th></tr>
+<tr><td>P/E ratio</td><td>Price paid per ₹1 of profit</td><td>Compare with sector & own history, not a magic number</td></tr>
+<tr><td>EPS growth</td><td>Is profit per share rising?</td><td>Consistent growth over 5+ years</td></tr>
+<tr><td>ROE / ROCE</td><td>Efficiency of capital use</td><td>&gt;15% sustained</td></tr>
+<tr><td>Debt-to-equity</td><td>How much the firm owes</td><td>&lt;1 for most sectors (banks differ)</td></tr>
+<tr><td>Promoter holding</td><td>Founders' skin in the game</td><td>High & stable; watch pledging</td></tr>
+<tr><td>Free cash flow</td><td>Real cash the business spits out</td><td>Positive, growing — profits you can't fake easily</td></tr>
+</table>
+<p>Free tool: <b>screener.in</b> — type any Indian company and every number above is there. Read a company's story: What does it sell? Who are competitors? Why will it earn more in 5 years?</p>
+<h4>Technical analysis — judging the crowd</h4>
+<p>Charts don't predict; they describe crowd behaviour. Useful basics: <b>candlesticks</b> (each candle = one period's open/high/low/close), <b>support/resistance</b> (price memory levels), <b>moving averages</b> (trend direction — price above rising 200-DMA = long-term uptrend), <b>RSI</b> (momentum; &gt;70 stretched, &lt;30 washed out), <b>volume</b> (moves on high volume are more trustworthy).</p>
+<div class="ex"><b>Sane split:</b> Investors use fundamentals to pick <i>what</i> to buy and technicals (at most) for <i>when</i>. Traders live on technicals — a different, harder, full-time game.</div>
+<h4>Red flags that save money</h4>
+<ul>
+<li>Promoters pledging or steadily selling their own shares</li>
+<li>Profit rising but cash flow flat/negative (accounting games)</li>
+<li>Frequent auditor changes, SEBI actions, fancy renamings</li>
+<li>Stock recommended in Telegram/WhatsApp "sure-shot" groups — that's usually exit liquidity for someone</li>
+</ul>`},
+{id:"m4",mins:"12 min",title:"Mutual Funds & SIP — investing on autopilot",body:`
+<h4>The idea</h4>
+<p>Don't want to pick stocks? Pool money with lakhs of others; a fund manager (or an index formula) invests it. You buy <b>units</b>; their price is the <b>NAV</b>, updated daily.</p>
+<h4>The map of fund types</h4>
+<ul>
+<li><b>Equity funds</b> — stocks. Large-cap (steadier), mid/small-cap (higher risk & potential), flexi-cap (manager decides).</li>
+<li><b>Index funds / ETFs</b> — just copy Nifty 50 / Sensex at ~0.2% fees. Over 10+ years, most expensive "active" funds fail to beat them. <b>The default choice for beginners.</b></li>
+<li><b>Debt funds</b> — bonds. Lower risk, FD-like returns, better liquidity.</li>
+<li><b>Hybrid funds</b> — pre-mixed equity+debt.</li>
+<li><b>ELSS</b> — equity fund with 3-yr lock-in; saves tax under 80C (old regime).</li>
+</ul>
+<h4>Why SIP works</h4>
+<p>A SIP invests a fixed sum monthly, automatically. You buy <i>more units when markets fall</i>, fewer when they're expensive (rupee-cost averaging) — and you remove your emotions, the biggest destroyer of returns. Crashes become discounts.</p>
+<div class="ex"><b>₹10,000/month at 12% for:</b> 10 yrs → ~₹23 lakh · 20 yrs → ~₹1 crore · 30 yrs → ~₹3.5 crore. Total invested in 30 yrs is only ₹36 lakh. The rest is compounding.</div>
+<h4>Choosing well (5-point filter)</h4>
+<ul>
+<li><b>Direct plan</b> always (lower fees than Regular — same fund)</li>
+<li>Low <b>expense ratio</b></li>
+<li>5–10 yr track record vs its benchmark & category</li>
+<li>Don't collect funds — 2–4 total is plenty (e.g., one Nifty index + one flexi/mid-cap + one debt)</li>
+<li>Check on <b>valueresearchonline.com</b> or Groww/Coin — ignore last-1-year star performers</li>
+</ul>
+<div class="warn">Past returns ≠ future returns. Last year's #1 fund is frequently the next year's laggard. Boring consistency beats spectacular history.</div>`},
+{id:"m5",mins:"12 min",title:"Fixed Deposits, PPF & Bonds — the safe side of money",body:`
+<h4>Fixed Deposits — how they actually work</h4>
+<p>You lend the bank money for a fixed term; it pays a fixed rate (currently ~6.5–7.5%), compounding <b>quarterly</b>. Break it early and you lose ~1% as penalty. Deposits are insured by <b>DICGC up to ₹5 lakh per bank</b> — keep more than that split across banks.</p>
+<div class="warn"><b>The FD illusion:</b> 7% FD − 30% tax slab = ~4.9% net. Inflation ~5–6%. Your money is <i>standing still or shrinking</i> in real terms. FDs are for safety and near-term goals — not for growing wealth.</div>
+<h4>The government-scheme power ranking</h4>
+<table>
+<tr><th>Scheme</th><th>Return</th><th>Lock-in</th><th>Tax</th><th>Best for</th></tr>
+<tr><td>PPF</td><td>~7.1%</td><td>15 yrs (partial after 7)</td><td>Fully tax-free (EEE)</td><td>Everyone's safe core</td></tr>
+<tr><td>EPF</td><td>~8.25%</td><td>Till job change/retirement</td><td>Mostly tax-free</td><td>Salaried (automatic)</td></tr>
+<tr><td>NPS</td><td>Market-linked</td><td>Till 60</td><td>Extra ₹50k deduction</td><td>Retirement topping</td></tr>
+<tr><td>SSY</td><td>~8.2%</td><td>Till daughter is 21</td><td>Tax-free</td><td>Daughter's future</td></tr>
+<tr><td>SGB</td><td>Gold + 2.5%/yr</td><td>8 yrs (exit at 5)</td><td>Gains tax-free at maturity</td><td>Gold allocation</td></tr>
+</table>
+<h4>Bonds in one paragraph</h4>
+<p>A bond = a tradeable loan. Government bonds (G-Secs) are the safest rupee asset; corporate bonds pay more because default is possible — that's what <b>credit ratings</b> (AAA…D) grade. Key mechanic: <b>when interest rates rise, existing bond prices fall</b> (old low-coupon bonds become less attractive). The <b>10-yr G-Sec yield</b> is India's benchmark rate — watch it move with RBI policy.</p>
+<div class="ex"><b>Laddering trick:</b> split an FD into 1/2/3-year pieces. Something matures every year — liquidity without breaking deposits, and you re-lock at fresh rates.</div>`},
+{id:"m6",mins:"12 min",title:"Crypto — the honest guide",body:`
+<h4>What it actually is</h4>
+<p>A <b>blockchain</b> is a ledger kept simultaneously by thousands of computers, so no single party can rewrite it. <b>Bitcoin</b> (2009) uses this for scarce digital money — only 21M coins will ever exist. <b>Ethereum</b> adds programmable contracts, powering tokens, DeFi and NFTs. Everything else ("altcoins") ranges from serious tech to naked scams.</p>
+<h4>Why people buy it</h4>
+<ul><li>Scarcity story — "digital gold", inflation hedge (unproven but popular)</li>
+<li>Technology bet on decentralised finance</li>
+<li>Momentum/speculation — most of the volume, honestly</li></ul>
+<h4>The risk profile (respect it)</h4>
+<ul>
+<li>Bitcoin has fallen <b>−80%+ four times</b> in its history. Position-size accordingly.</li>
+<li>Exchanges can fail (FTX 2022 vaporised customer funds). Coins left on an exchange are an IOU — self-custody (hardware wallet) for meaningful amounts.</li>
+<li>Lose your seed phrase = lose everything. No password reset exists.</li>
+<li>No cash flows — unlike a stock, a coin earns nothing; price rests purely on future demand.</li>
+</ul>
+<h4>India-specific rules (harsh)</h4>
+<div class="ex"><b>Tax:</b> flat <b>30%</b> on gains + <b>1% TDS</b> per trade. Losses <b>cannot offset</b> anything — lose on one coin, gain on another, you still pay 30% on the full gain. Use FIU-registered exchanges (CoinDCX, Coinbase-linked, etc.) and declare in your ITR.</div>
+<h4>A sane approach, if you want exposure</h4>
+<ul><li>Cap it at <b>1–5% of portfolio</b> — enough to matter if it 10×es, survivable if it → 0</li>
+<li>Stick to BTC/ETH unless you deeply research further; ignore coins hyped by influencers</li>
+<li>SIP-style small buys beat lump-sum timing in something this volatile</li></ul>`},
+{id:"m7",mins:"12 min",title:"Derivatives (F&O) — know the weapons before touching them",body:`
+<h4>What derivatives are</h4>
+<p>Contracts whose value <i>derives</i> from something else (Nifty, a stock, gold). They exist for <b>hedging</b> — a farmer locking a crop price, an investor insuring a portfolio. Speculators supply the liquidity; most lose.</p>
+<h4>Futures</h4>
+<p>An <b>obligation</b> to buy/sell at a fixed price on a future date. You post ~10–20% margin to control the full position → <b>5–10× leverage</b>. A 5% move against a 10× levered position = 50% of your capital gone. Both profit and ruin are magnified.</p>
+<h4>Options</h4>
+<ul>
+<li><b>Call</b> = right to buy at strike price. You profit if price rises well above strike.</li>
+<li><b>Put</b> = right to sell at strike. Profits when price falls — also works as portfolio <i>insurance</i>.</li>
+<li>Buyer pays a <b>premium</b>; max loss = premium. Seller keeps premium but carries potentially huge loss.</li>
+<li><b>Time decay (theta):</b> options lose value daily even if price doesn't move. Buying cheap weekly options and watching them melt is the standard beginner donation.</li>
+</ul>
+<div class="ex"><b>Example:</b> Nifty at 24,000. You buy a 24,200 call expiring next week for ₹100 (premium) × 75 (lot) = ₹7,500. Nifty at expiry: 24,500 → option worth 300, you ~triple. Nifty at 24,100 → worth 0, you lose 100%. Binary outcomes, dressed in maths.</div>
+<div class="warn"><b>The statistic that should tattoo itself on your brain:</b> SEBI's studies find ~89–93% of individual F&O traders lose money, and losers lose far more than winners win. Exchanges, brokers and taxes are the consistent winners. If you must learn, paper-trade for 6 months and risk only money whose total loss you pre-accept.</div>
+<h4>Legit uses to remember</h4>
+<ul><li>Buying puts to protect a big equity portfolio before a known event</li>
+<li>Covered calls — earning premium against shares you already own</li>
+<li>Understanding option prices (implied volatility) as the market's fear gauge</li></ul>`},
+{id:"m8",mins:"14 min",title:"Insurance — how it works and what to actually buy",body:`
+<h4>The mechanism (surprisingly beautiful)</h4>
+<p>1,000 people each pay ₹10,000 to a pool (₹1 crore). The few who suffer the insured event that year are paid from the pool. Insurance is <b>society splitting the bill of bad luck</b> — actuaries price premiums from probability data. That's why smokers and older buyers pay more: their probability is higher.</p>
+<p><b>Golden rule: insurance is for protection, not investment.</b> Every product mixing the two (ULIPs, endowment, money-back) does both jobs badly and pays fat commissions — which is exactly why they're pushed so hard.</p>
+<h4>Priority 1 — Health insurance</h4>
+<ul>
+<li>One hospitalisation can cost ₹5–20 lakh. This policy protects your investments from being liquidated.</li>
+<li>Buy young: cheaper premiums, and the 2–4 yr <b>waiting period</b> for pre-existing diseases passes before you need it.</li>
+<li>Get ₹10–25 lakh cover (family floater if married), prefer no room-rent cap, check <b>claim settlement ratio</b> and hospital network.</li>
+<li>Employer cover vanishes with the job — always own a personal policy too.</li>
+</ul>
+<h4>Priority 2 — Term life (only if someone depends on your income)</h4>
+<ul>
+<li>Cover = <b>10–15× annual income</b> + outstanding loans.</li>
+<li>A ₹1 crore cover costs a healthy 25-yr-old roughly ₹700–900/month. Pure protection, zero maturity value — that's the feature, not a bug.</li>
+<li>Disclose everything (smoking, illnesses) truthfully — hidden facts = rejected claims. After 3 years, Section 45 stops insurers from rejecting claims for misstatement.</li>
+<li>No dependents? You likely don't need life insurance at all.</li>
+</ul>
+<h4>What to refuse politely</h4>
+<div class="warn"><b>ULIPs & endowment plans:</b> returns of ~4–6% after charges, poor cover, long lock-ins, 20–40% first-year commissions to the seller. The alternative — cheap term plan + PPF/index fund — nearly always wins. When a relative or bank "relationship manager" pushes a policy, that's a commission talking.</div>
+<h4>Claim hygiene</h4>
+<ul><li>Compare claim settlement ratios (IRDAI publishes them)</li>
+<li>Use the 15–30 day <b>free-look period</b> if mis-sold</li>
+<li>Keep nominees updated; tell family where policies are</li>
+<li>Motor: third-party cover is legally mandatory; <b>no-claim bonus</b> discounts your premium up to 50% for claim-free years</li></ul>`},
+{id:"m9",mins:"10 min",title:"Tax on your money — keep what you earn",body:`
+<h4>The two regimes (you choose yearly)</h4>
+<p><b>New regime</b> (default): lower rates, income up to ~₹12 lakh effectively tax-free after rebate (FY 2025-26), but almost no deductions. <b>Old regime:</b> higher rates but allows 80C (₹1.5L), HRA, home-loan interest, etc. Rule of thumb: few deductions → new regime wins; heavy deductions (rent + loan + 80C) → compute both.</p>
+<h4>How investments are taxed (equity)</h4>
+<table>
+<tr><th>Holding</th><th>Type</th><th>Rate</th></tr>
+<tr><td>&lt; 1 year</td><td>STCG</td><td>20%</td></tr>
+<tr><td>&gt; 1 year</td><td>LTCG</td><td>12.5% (first ₹1.25 lakh/yr of gains exempt)</td></tr>
+</table>
+<p>This is why long-term investing is also <i>tax-efficient</i> investing: lower rate, an annual exemption, and tax deferred until you actually sell (unlike FD interest, taxed every year even if reinvested).</p>
+<h4>Quick hits</h4>
+<ul>
+<li><b>FD/RD interest:</b> added to income, taxed at slab; TDS beyond ₹40–50k/yr (submit 15G/15H if income is below taxable limit)</li>
+<li><b>Dividends:</b> taxed at your slab rate</li>
+<li><b>Debt funds:</b> gains taxed at slab (post-2023 rules)</li>
+<li><b>Crypto:</b> flat 30%, no loss set-off, 1% TDS</li>
+<li><b>PPF/EPF:</b> essentially tax-free — the quiet superpower of these schemes</li>
+<li><b>Tax harvesting:</b> sell equity yearly to use the ₹1.25L LTCG exemption, rebuy — legal and free money over decades</li>
+</ul>
+<div class="ex">File your ITR even if TDS covered everything — it's how refunds arrive, and ITRs are your proof of income for loans and visas.</div>`},
+{id:"m10",mins:"12 min",title:"Global markets — how the world moves India",body:`
+<h4>The 24-hour relay race</h4>
+<p>Markets pass sentiment around the clock: US closes (1:30 AM IST) → Asia opens (Japan/HK, ~5:45 AM IST) → India opens 9:15 AM already knowing the world's mood (via GIFT Nifty futures) → Europe joins ~12:30 PM → US opens 7:00 PM IST. A bad night on Nasdaq usually means a red opening in Mumbai — that's "global cues".</p>
+<h4>The Fed — the world's interest-rate thermostat</h4>
+<p>When the US Federal Reserve raises rates, US bonds pay more, so global money flows <i>out</i> of riskier emerging markets (India) <i>into</i> dollars → FIIs sell, rupee weakens, Nifty feels pressure. Fed cuts do the reverse. This single mechanism explains a huge share of FII flow headlines.</p>
+<h4>Crude oil — India's Achilles heel</h4>
+<p>India imports ~85% of its oil. Costly crude → import bill and inflation up → rupee down → RBI stays hawkish. Oil-price spikes are reliably bad news for Indian markets; airlines and paint companies (oil inputs) hurt first.</p>
+<h4>The dollar and the rupee</h4>
+<ul>
+<li>USD/INR rising (rupee weakening) → importers, travellers, foreign-educated students pay more; IT exporters (Infosys, TCS) actually benefit — they earn dollars.</li>
+<li>The rupee has depreciated ~3–4%/yr against the dollar over decades — one more reason returns must outpace not just inflation but currency drift if you think globally.</li>
+</ul>
+<h4>Indices worth glancing at daily</h4>
+<table>
+<tr><th>Index</th><th>Country</th><th>Why it matters to you</th></tr>
+<tr><td>S&P 500</td><td>USA</td><td>The world's benchmark; sets global risk appetite</td></tr>
+<tr><td>Nasdaq</td><td>USA</td><td>Tech-heavy; leads IT sentiment (and Indian IT stocks)</td></tr>
+<tr><td>Dow Jones</td><td>USA</td><td>30 industrial giants; the oldest headline index</td></tr>
+<tr><td>Nikkei 225</td><td>Japan</td><td>Asia's mood-setter before India opens</td></tr>
+<tr><td>FTSE 100</td><td>UK</td><td>Europe's bellwether</td></tr>
+<tr><td>Hang Seng</td><td>Hong Kong</td><td>China sentiment → metals, EM flows</td></tr>
+</table>
+<div class="ex"><b>Your daily 5-minute scan:</b> (1) How did the US close? (2) GIFT Nifty pointing up/down? (3) Crude & USD/INR moving? (4) FII/DII numbers from yesterday? (5) Any RBI/Fed event today? Do this on the Markets tab + links, and within a month the news channels will start sounding slow.</div>`},
+];
+
+/* ================= DATA: QUIZ BANK ================= */
+const QUIZ = [
+ {q:"If a stock's P/E ratio is 30, what does it mean?",o:["The stock pays 30% dividend","You pay ₹30 for every ₹1 of annual profit","The stock rose 30% this year","The company has 30 crore shares"],a:1,e:"P/E = Price ÷ Earnings per share. A P/E of 30 means the market prices the stock at 30× its yearly profit per share."},
+ {q:"Money doubles in ~6 years at what annual return? (Rule of 72)",o:["6%","8%","12%","24%"],a:2,e:"Rule of 72: 72 ÷ 12 = 6 years. It's the quickest mental math in finance."},
+ {q:"What does DICGC insure?",o:["Your stocks up to ₹5 lakh","Bank deposits up to ₹5 lakh per bank","Mutual funds fully","Crypto on Indian exchanges"],a:1,e:"DICGC covers bank deposits (principal + interest) up to ₹5 lakh per depositor per bank if the bank fails."},
+ {q:"Nifty 50 tracks…",o:["50 NSE-listed largest companies","All BSE companies","50 fastest-growing startups","Only bank stocks"],a:0,e:"Nifty 50 is NSE's benchmark of India's 50 largest companies. Bank Nifty tracks banks; Sensex is BSE's 30-stock cousin."},
+ {q:"Crypto gains in India are taxed at…",o:["Your slab rate","12.5% like equity LTCG","Flat 30% with no loss set-off","Tax-free after 3 years"],a:2,e:"Flat 30% + 1% TDS on trades, and losses can't offset anything — the harshest asset-class tax in India."},
+ {q:"Which should you buy FIRST in your financial life?",o:["Small-cap fund","Term insurance for a single person with no dependents","Health insurance","Bitcoin"],a:2,e:"Health insurance protects everything else you build — one hospitalisation can erase years of savings. Term insurance only matters once someone depends on your income."},
+ {q:"SEBI studies show what fraction of individual F&O traders lose money?",o:["~10%","~50%","~70%","~90%"],a:3,e:"Roughly 9 in 10 lose, and average losses exceed average wins. F&O is a professional's game with retail liquidity."},
+ {q:"An index fund's main advantage is…",o:["Guaranteed returns","A star fund manager","Very low fees and market-matching returns","No risk of loss"],a:2,e:"Index funds copy the market at ~0.2% fees. Most active funds fail to beat them over long periods — largely because of their higher fees."},
+ {q:"When RBI raises the repo rate, FD rates usually…",o:["Fall","Rise","Stay fixed by law","Become tax-free"],a:1,e:"Repo is what banks pay RBI to borrow. When it rises, banks pass it on: loans AND deposits (FDs) get higher rates."},
+ {q:"A 'put option' gives you the right to…",o:["Buy at strike price","Sell at strike price","Receive dividends","Convert to bonds"],a:1,e:"Put = right to SELL at the strike. It gains value when prices fall, making puts portfolio insurance."},
+ {q:"'Rupee-cost averaging' in a SIP means…",o:["Buying only when cheap","Automatically buying more units when NAV is low","Averaging your salary","Fixed units every month"],a:1,e:"Fixed money each month buys MORE units when prices fall and fewer when they rise — averaging your cost without predicting anything."},
+ {q:"Equity LTCG in India applies after holding for…",o:["6 months","1 year","2 years","3 years"],a:1,e:"Over 1 year = LTCG at 12.5% with ₹1.25 lakh/yr exemption. Under 1 year = STCG at 20%."},
+ {q:"Which is the classic sign of a Ponzi scheme?",o:["Low returns","SEBI registration","Guaranteed high returns paid from new investors' money","Listed on NSE"],a:2,e:"'Guaranteed' + 'high' returns is the reddest flag in finance. Real returns fluctuate; only new-victim money is smooth."},
+ {q:"ULIPs are generally criticised because…",o:["They're illegal","High charges make both insurance & returns mediocre","They can't be sold","They have no lock-in"],a:1,e:"ULIPs mix insurance + investment with heavy charges and commissions. 'Buy term + invest separately' almost always wins."},
+ {q:"If the rupee weakens against the dollar, which Indian sector typically BENEFITS?",o:["Oil importers","Airlines","IT exporters","Paint companies"],a:2,e:"IT firms earn in dollars and spend in rupees — a weaker rupee inflates their rupee revenue. Oil-linked businesses suffer."},
+ {q:"A bond's price when interest rates RISE will usually…",o:["Rise","Fall","Stay the same","Double"],a:1,e:"New bonds pay the new higher rate, making old lower-coupon bonds less attractive — their price falls to compensate."},
+ {q:"What is NAV?",o:["A fund's total profit","Per-unit price of a mutual fund","National Asset Value tax","Broker's fee"],a:1,e:"Net Asset Value = (fund's assets − liabilities) ÷ units. It's the price you buy/sell fund units at, updated daily."},
+ {q:"An emergency fund should ideally cover…",o:["1 week of expenses","1 month","6 months","10 years"],a:2,e:"~6 months of expenses in liquid form. It's what lets you survive job loss without selling investments in a crash."},
+ {q:"T+1 settlement means…",o:["Trade confirmed in 1 minute","Money/shares settle next working day","Tax of 1%","Trading allowed once daily"],a:1,e:"India settles trades one working day later — among the fastest in the world (the US moved to T+1 only in 2024)."},
+ {q:"'Expense ratio' of a mutual fund is…",o:["Your profit share","The fund's annual fee as % of your money","Entry fee","Tax rate"],a:1,e:"It's deducted silently from NAV every day. 1.5% vs 0.2% sounds small but compounds into lakhs over decades."},
+ {q:"Which instrument is fully tax-free (EEE) in India?",o:["Fixed deposit","PPF","Debt fund","Crypto held 5 years"],a:1,e:"PPF is Exempt-Exempt-Exempt: deduction on deposit (old regime), tax-free growth, tax-free withdrawal."},
+ {q:"India VIX rising sharply suggests…",o:["Market will surely crash","Traders expect bigger swings (fear rising)","Banks are closed","Rupee is strengthening"],a:1,e:"VIX measures EXPECTED volatility from option prices. It's a fear gauge, not a direction predictor."},
+ {q:"Buying a stock because a Telegram group calls it a 'sure-shot multibagger' is risky mainly because…",o:["Telegram is banned","Such tips are often pump-and-dump exit liquidity","Small caps never rise","SEBI taxes tips"],a:1,e:"Operators accumulate cheap, hype the stock to attract buyers, then dump on them. If a stranger shares a 'guaranteed winner', ask why they need you."},
+ {q:"The 'free-look period' in insurance lets you…",o:["Skip premiums for a year","Return a mis-sold policy within 15–30 days for refund","Claim without documents","Extend cover free"],a:1,e:"IRDAI mandates a 15–30 day window to cancel a new policy and get your premium back — the escape hatch from mis-selling."},
+ {q:"Which usually protects LONG-TERM purchasing power best?",o:["Cash at home","Savings account","Fixed deposits","Diversified equity"],a:3,e:"After tax, cash/savings/FDs barely match inflation. Equity is volatile short-term but has beaten inflation meaningfully over long periods."},
+ {q:"GIFT Nifty is useful because it…",o:["Predicts exact closing values","Indicates Indian market's likely opening direction before 9:15","Is a gift card scheme","Tracks gold"],a:1,e:"It trades nearly round-the-clock, so its level before the Indian open hints at how Nifty may start the day."},
+ {q:"A company's promoter pledging a large % of shares is…",o:["Bullish — shows confidence","A red flag — forced selling risk if stock falls","Legally required","Irrelevant"],a:1,e:"Pledged shares can be dumped by lenders if the price falls, causing a crash spiral. Check pledging on screener.in."},
+ {q:"An option buyer's maximum possible loss is…",o:["Unlimited","The premium paid","The strike price","The lot size × strike"],a:1,e:"Buyers can only lose the premium. SELLERS carry the large risk — which is why selling options without understanding is dangerous."},
+ {q:"'Direct' mutual fund plans differ from 'Regular' ones by…",o:["Different stocks","No distributor commission → lower expense ratio","Higher risk","Government backing"],a:1,e:"Same fund, same manager — Direct just skips the middleman's commission, so more of the return compounds for you."},
+ {q:"Why is buying health insurance YOUNG smarter?",o:["Premiums never change","Cheaper premiums + waiting periods finish before you likely need care","Hospitals prefer young patients","It's mandatory at 25"],a:1,e:"Premiums are age-based and pre-existing-disease waiting periods (2–4 yrs) pass while you're healthy."},
+];
+
+/* ================= STATE ================= */
+const LS = {
+  get:(k,d)=>{try{const v=localStorage.getItem('findeck_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set:(k,v)=>localStorage.setItem('findeck_'+k,JSON.stringify(v))
+};
+const dayIndex = Math.floor(Date.now()/86400000);
+
+/* ================= NAV ================= */
+document.getElementById('nav').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+  window.scrollTo({top:0});
+});
+
+/* ================= TERM OF THE DAY ================= */
+function renderTOTD(){
+  const term = GLOSSARY[dayIndex % GLOSSARY.length];
+  document.getElementById('totd').innerHTML =
+   `<div class="tag">✦ Term of the day — ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</div>
+    <h3>${term.t}</h3><p>${term.d}</p><span class="cat">${term.c}</span>`;
+}
+
+/* ================= MARKET STATUS + CLOCK ================= */
+function tzParts(tz){
+  const p=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',weekday:'short',hour12:false}).formatToParts(new Date());
+  const g=t=>p.find(x=>x.type===t).value;
+  return {h:+g('hour'),m:+g('minute'),wd:g('weekday')};
+}
+function marketStatus(){
+  const ist=tzParts('Asia/Kolkata'), ny=tzParts('America/New_York');
+  const wk=d=>!['Sat','Sun'].includes(d.wd);
+  const istMin=ist.h*60+ist.m, nyMin=ny.h*60+ny.m;
+  const nseOpen = wk(ist) && istMin>=555 && istMin<930;      // 9:15–15:30 IST
+  const nyseOpen = wk(ny) && nyMin>=570 && nyMin<960;        // 9:30–16:00 ET
+  set('nse',nseOpen); set('nyse',nyseOpen);
+  document.getElementById('ist-clock').textContent = String(ist.h).padStart(2,'0')+':'+String(ist.m).padStart(2,'0');
+  function set(id,open){
+    document.getElementById(id+'-dot').className='dot '+(open?'live':'closed');
+    document.getElementById(id+'-status').textContent=open?'· OPEN':'· closed';
+  }
+}
+marketStatus(); setInterval(marketStatus,30000);
+
+/* ================= LIVE DATA ================= */
+const fmtNum=(n,dec=2)=>n==null?'—':Number(n).toLocaleString('en-IN',{maximumFractionDigits:dec,minimumFractionDigits:dec});
+const chgHTML=c=>{ if(c==null||isNaN(c))return '<span class="flat">—</span>';
+  const cls=c>=0?'up':'down', arrow=c>=0?'▲':'▼';
+  return `<span class="${cls}">${arrow} ${Math.abs(c).toFixed(2)}%</span>`; };
+
+function tickCard(id,name,sub){return `<div class="card tick" id="${id}"><div class="sym">${name}</div><div class="px skel">loading…</div><div class="chg"></div><div class="sub">${sub||''}</div></div>`}
+function fillTick(id,price,chgPct,prefix){
+  const el=document.getElementById(id); if(!el)return;
+  el.querySelector('.px').className='px';
+  el.querySelector('.px').textContent=(prefix||'')+fmtNum(price);
+  el.querySelector('.chg').innerHTML=chgHTML(chgPct)+' <span class="sub">today</span>';
+}
+function failTick(id,link){
+  const el=document.getElementById(id); if(!el)return;
+  el.querySelector('.px').innerHTML=`<a href="${link}" target="_blank" style="color:var(--accent);font-size:.85rem;font-weight:600">check live ↗</a>`;
+  el.querySelector('.chg').innerHTML='<span class="sub">feed unavailable</span>';
+}
+
+const IN_IDX=[["nsei","^NSEI","NIFTY 50","NSE benchmark · 50 largest cos"],["bsesn","^BSESN","SENSEX","BSE benchmark · 30 blue chips"],["nsebank","^NSEBANK","BANK NIFTY","Indian banking sector"],["cnxit","^CNXIT","NIFTY IT","Indian IT sector"]];
+const WORLD_IDX=[["gspc","^GSPC","S&P 500","USA · world benchmark"],["ixic","^IXIC","NASDAQ","USA · tech-heavy"],["dji","^DJI","DOW JONES","USA · 30 industrials"],["ftse","^FTSE","FTSE 100","UK"],["n225","^N225","NIKKEI 225","Japan"],["hsi","^HSI","HANG SENG","Hong Kong / China"]];
+const CRYPTO=[["bitcoin","BTC","Bitcoin"],["ethereum","ETH","Ethereum"],["solana","SOL","Solana"],["binancecoin","BNB","BNB"],["ripple","XRP","XRP"],["dogecoin","DOGE","Dogecoin"]];
+
+document.getElementById('in-indices').innerHTML = IN_IDX.map(x=>tickCard('idx-'+x[0],x[2],x[3])).join('');
+document.getElementById('world-indices').innerHTML = WORLD_IDX.map(x=>tickCard('idx-'+x[0],x[2],x[3])).join('');
+document.getElementById('crypto').innerHTML = CRYPTO.map(x=>tickCard('cg-'+x[0],x[1]+' · '+x[2],'')).join('');
+document.getElementById('forex').innerHTML = ['usdinr|USD / INR|US Dollar → Rupee','eurinr|EUR / INR|Euro → Rupee','gbpinr|GBP / INR|Pound → Rupee','usdjpy|USD / JPY|Dollar → Yen'].map(s=>{const[a,b,c]=s.split('|');return tickCard('fx-'+a,b,c)}).join('');
+
+async function fetchJSON(url,timeout=12000){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),timeout);
+  try{ const r=await fetch(url,{signal:ctl.signal}); clearTimeout(t);
+       if(!r.ok)throw new Error(r.status); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+
+/* last-known-good price cache: if every feed fails, show cached data instead of nothing */
+const cachePut=(k,data)=>LS.set('cache_'+k,{t:Date.now(),data});
+const cacheGet=k=>LS.get('cache_'+k,null);
+function markStale(id,t){
+  const el=document.getElementById(id); if(!el)return;
+  el.querySelector('.chg').innerHTML+=` <span class="sub" title="live feed unavailable — showing last fetched value">· cached ${new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>`;
+}
+
+const PROXIES=[
+  u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u=>`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+];
+async function fetchYahoo(sym){
+  const yurl=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=1d`;
+  for(const p of PROXIES){
+    try{
+      const d=await fetchJSON(p(yurl));
+      const m=d?.chart?.result?.[0]?.meta;
+      if(m&&m.regularMarketPrice)
+        return {price:m.regularMarketPrice,
+                chg:m.chartPreviousClose?(m.regularMarketPrice-m.chartPreviousClose)/m.chartPreviousClose*100:null};
+    }catch(e){/* try next proxy */}
+  }
+  return null;
+}
+
+function paintCrypto(d,staleT){
+  CRYPTO.forEach(([id])=>{
+    const c=d[id]; if(!c)return failTick('cg-'+id,'https://www.coingecko.com/en/coins/'+id);
+    fillTick('cg-'+id,c.usd,c.usd_24h_change,'$');
+    document.getElementById('cg-'+id).querySelector('.sub').textContent='₹'+fmtNum(c.inr,0);
+    if(staleT)markStale('cg-'+id,staleT);
+  });
+}
+async function loadCrypto(){
+  const ids=CRYPTO.map(c=>c[0]).join(',');
+  const url=`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd,inr&include_24hr_change=true`;
+  try{
+    const d=await fetchJSON(url);
+    if(!d||!d.bitcoin)throw new Error('empty response');
+    paintCrypto(d); cachePut('crypto',d); return;
+  }catch(e){/* direct failed — try via proxy (rate limits / blocks) */}
+  for(const p of PROXIES){
+    try{
+      const d=await fetchJSON(p(url));
+      if(d&&d.bitcoin){ paintCrypto(d); cachePut('crypto',d); return; }
+    }catch(e){}
+  }
+  const c=cacheGet('crypto');
+  if(c) paintCrypto(c.data,c.t);
+  else CRYPTO.forEach(([id])=>failTick('cg-'+id,'https://www.coingecko.com/en/coins/'+id));
+}
+
+async function loadForex(){
+  const sources=[
+    {url:'https://api.frankfurter.app/latest?from=USD&to=INR,EUR,GBP,JPY', pick:d=>d.rates, note:'ECB reference rate'},
+    {url:'https://open.er-api.com/v6/latest/USD', pick:d=>d.rates, note:'daily reference rate'}
+  ];
+  const paint=(r,note,staleT)=>{
+    fillTick('fx-usdinr',r.INR,null,'₹'); fillTick('fx-eurinr',r.INR/r.EUR,null,'₹');
+    fillTick('fx-gbpinr',r.INR/r.GBP,null,'₹'); fillTick('fx-usdjpy',r.JPY,null,'¥');
+    document.querySelectorAll('#forex .chg').forEach(el=>el.innerHTML=`<span class="sub">${note}</span>`);
+    if(staleT)['usdinr','eurinr','gbpinr','usdjpy'].forEach(x=>markStale('fx-'+x,staleT));
+  };
+  for(const s of sources){
+    try{
+      const r=s.pick(await fetchJSON(s.url));
+      if(!r||!r.INR)throw new Error('no rates');
+      paint(r,s.note); cachePut('forex',{r,note:s.note}); return;
+    }catch(e){/* try next source */}
+  }
+  const c=cacheGet('forex');
+  if(c) paint(c.data.r,c.data.note,c.t);
+  else ['usdinr','eurinr','gbpinr','usdjpy'].forEach(x=>failTick('fx-'+x,'https://www.xe.com'));
+}
+
+async function loadIndex(key,sym){
+  const q=await fetchYahoo(sym);
+  if(q){ fillTick('idx-'+key,q.price,q.chg); cachePut('idx-'+key,q); return; }
+  const c=cacheGet('idx-'+key);
+  if(c){ fillTick('idx-'+key,c.data.price,c.data.chg); markStale('idx-'+key,c.t); return; }
+  failTick('idx-'+key,`https://finance.yahoo.com/quote/${encodeURIComponent(sym)}`);
+}
+
+let loading=false;
+async function loadAll(){
+  if(loading)return; loading=true;
+  document.getElementById('updated').textContent='updating…';
+  try{
+    const jobs=[loadCrypto(),loadForex(),
+      ...IN_IDX.map(x=>loadIndex(x[0],x[1])),...WORLD_IDX.map(x=>loadIndex(x[0],x[1])), loadWatchlistPrices()];
+    await Promise.allSettled(jobs);
+    document.getElementById('updated').textContent='updated '+new Date().toLocaleTimeString('en-IN');
+  }finally{ loading=false; }
+}
+document.getElementById('refresh').addEventListener('click',loadAll);
+setInterval(loadAll,5*60*1000); // auto-refresh every 5 minutes
+
+/* ================= LEARN MODULES ================= */
+function renderModules(){
+  const prog=LS.get('progress',{});
+  document.getElementById('modules').innerHTML = MODULES.map((m,i)=>`
+   <div class="mod ${prog[m.id]?'completed':''}" id="${m.id}">
+     <div class="mod-head" data-mod="${m.id}">
+       <div class="mod-num">${prog[m.id]?'✓':i+1}</div>
+       <h3>${m.title}</h3><span class="mins">${m.mins}</span><span class="chev">▼</span>
+     </div>
+     <div class="mod-body">${m.body}
+       <div class="done-row">
+         <input type="checkbox" id="chk-${m.id}" ${prog[m.id]?'checked':''}>
+         <label for="chk-${m.id}">Mark this module complete</label>
+       </div>
+     </div>
+   </div>`).join('');
+  updateProgress();
+}
+document.getElementById('modules') && document.addEventListener('click',e=>{
+  const head=e.target.closest('.mod-head');
+  if(head){ head.parentElement.classList.toggle('open'); return; }
+});
+document.addEventListener('change',e=>{
+  if(e.target.matches('[id^=chk-m]')){
+    const id=e.target.id.replace('chk-','');
+    const prog=LS.get('progress',{}); prog[id]=e.target.checked; LS.set('progress',prog);
+    const mod=document.getElementById(id);
+    mod.classList.toggle('completed',e.target.checked);
+    mod.querySelector('.mod-num').textContent=e.target.checked?'✓':(MODULES.findIndex(m=>m.id===id)+1);
+    updateProgress();
+  }
+});
+function updateProgress(){
+  const prog=LS.get('progress',{});
+  const done=MODULES.filter(m=>prog[m.id]).length;
+  const pct=Math.round(done/MODULES.length*100);
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-text').textContent=`${done} of ${MODULES.length} modules complete (${pct}%)`;
+}
+
+/* ================= GLOSSARY ================= */
+let gcat='All';
+function renderGlossary(){
+  const q=document.getElementById('gsearch').value.trim().toLowerCase();
+  const items=GLOSSARY.filter(g=>(gcat==='All'||g.c===gcat)&&(!q||g.t.toLowerCase().includes(q)||g.d.toLowerCase().includes(q)));
+  document.getElementById('glist').innerHTML=items.map(g=>
+    `<div class="gterm"><span class="gc">${g.c}</span><b>${g.t}</b><p>${g.d}</p></div>`).join('')||'<p class="sub">No matches.</p>';
+}
+(function initGlossary(){
+  document.getElementById('gcount').textContent=GLOSSARY.length;
+  const cats=['All',...new Set(GLOSSARY.map(g=>g.c))];
+  document.getElementById('gcats').innerHTML=cats.map(c=>`<button data-c="${c}" class="${c==='All'?'active':''}">${c}</button>`).join('');
+  document.getElementById('gcats').addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b)return;
+    gcat=b.dataset.c;
+    document.querySelectorAll('#gcats button').forEach(x=>x.classList.toggle('active',x===b));
+    renderGlossary();
+  });
+  document.getElementById('gsearch').addEventListener('input',renderGlossary);
+  renderGlossary();
+})();
+
+/* ================= CALCULATORS ================= */
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+function calcAll(){
+  const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
+  // SIP
+  { const P=v('sip-p'),r=v('sip-r')/1200,n=v('sip-y')*12;
+    const fv=r?P*((Math.pow(1+r,n)-1)/r)*(1+r):P*n;
+    sip_fv.textContent=inr(fv); sip_inv.textContent=inr(P*n); sip_gain.textContent=inr(fv-P*n); }
+  // FD quarterly
+  { const P=v('fd-p'),r=v('fd-r')/400,n=v('fd-y')*4, fv=P*Math.pow(1+r,n);
+    fd_fv.textContent=inr(fv); fd_int.textContent=inr(fv-P); }
+  // Lumpsum
+  { const P=v('ls-p'),r=v('ls-r')/100,y=v('ls-y'), fv=P*Math.pow(1+r,y);
+    ls_fv.textContent=inr(fv); ls_x.textContent=(fv/P||0).toFixed(1)+'×';
+    ls_72.textContent=r?(72/(r*100)).toFixed(1)+' yrs':'—'; }
+  // EMI
+  { const P=v('emi-p'),i=v('emi-r')/1200,n=v('emi-y')*12;
+    const emi=i?P*i*Math.pow(1+i,n)/(Math.pow(1+i,n)-1):P/(n||1);
+    emi_m.textContent=inr(emi)+' /mo'; emi_tot.textContent=inr(emi*n); emi_int.textContent=inr(emi*n-P); }
+  // Inflation
+  { const P=v('inf-p'),r=v('inf-r')/100,y=v('inf-y');
+    const pv=P/Math.pow(1+r,y);
+    inf_fv.textContent=inr(pv)+' worth'; inf_lost.textContent=Math.round((1-pv/P)*100)+'%';
+    inf_need.textContent=inr(P*Math.pow(1+r,y)); }
+  // Goal
+  { const T=v('goal-t'),r=v('goal-r')/1200,n=v('goal-y')*12;
+    const m=r?T/(((Math.pow(1+r,n)-1)/r)*(1+r)):T/(n||1);
+    goal_m.textContent=inr(m)+' /mo'; goal_inv.textContent=inr(m*n); }
+}
+// map snake ids
+const idmap=['sip-fv','sip-inv','sip-gain','fd-fv','fd-int','ls-fv','ls-x','ls-72','emi-m','emi-tot','emi-int','inf-fv','inf-lost','inf-need','goal-m','goal-inv'];
+idmap.forEach(id=>{window[id.replace(/-/g,'_')]=document.getElementById(id)});
+document.querySelectorAll('.calc input').forEach(i=>i.addEventListener('input',calcAll));
+calcAll();
+
+/* ================= QUIZ ================= */
+function renderQuiz(){
+  const picks=[]; const n=QUIZ.length;
+  for(let k=0;k<5;k++) picks.push(QUIZ[(dayIndex*5+k*7)%n]);
+  const state=LS.get('quiz_'+dayIndex,{});
+  document.getElementById('quizbox').innerHTML=picks.map((q,qi)=>{
+    const answered=state[qi]!=null;
+    return `<div class="q ${answered?'answered':''}" data-qi="${qi}">
+      <h4>Q${qi+1}. ${q.q}</h4>
+      ${q.o.map((o,oi)=>{
+        let cls='';
+        if(answered){ if(oi===q.a)cls='correct'; else if(oi===state[qi])cls='wrong'; }
+        return `<span class="opt ${cls}" data-oi="${oi}">${o}</span>`;}).join('')}
+      <div class="expl">💡 ${q.e}</div></div>`;
+  }).join('');
+  updateQuizScore(picks,state);
+  document.getElementById('quizbox').onclick=e=>{
+    const opt=e.target.closest('.opt'); if(!opt)return;
+    const qEl=opt.closest('.q'), qi=+qEl.dataset.qi;
+    const st=LS.get('quiz_'+dayIndex,{});
+    if(st[qi]!=null)return;
+    st[qi]=+opt.dataset.oi; LS.set('quiz_'+dayIndex,st); renderQuiz();
+  };
+}
+function updateQuizScore(picks,state){
+  const answered=Object.keys(state).length;
+  const correct=picks.filter((q,i)=>state[i]===q.a).length;
+  document.getElementById('quiz-score').textContent=`${correct} / ${answered}`;
+}
+
+/* ================= WATCHLIST ================= */
+function renderWatchlist(){
+  const wl=LS.get('watchlist',[]);
+  document.getElementById('wl-list').innerHTML = wl.length? wl.map((w,i)=>
+    `<div class="wl-row" id="wl-${i}"><span class="n">${w.sym}<span class="sub" style="font-weight:400"> · ${w.type}</span></span>
+     <span class="p skel">…</span><span class="c"></span>
+     <button class="x" data-i="${i}" title="remove">✕</button></div>`).join('')
+   : '<p class="sub">Nothing here yet — add bitcoin, RELIANCE.NS, ^NSEI, AAPL…</p>';
+  document.getElementById('wl-list').onclick=e=>{
+    const x=e.target.closest('.x'); if(!x)return;
+    const wl=LS.get('watchlist',[]); wl.splice(+x.dataset.i,1); LS.set('watchlist',wl);
+    renderWatchlist(); loadWatchlistPrices();
+  };
+}
+async function loadWatchlistPrices(){
+  const wl=LS.get('watchlist',[]);
+  const cryptos=wl.filter(w=>w.type==='crypto');
+  if(cryptos.length){
+    try{
+      const d=await fetchJSON(`https://api.coingecko.com/api/v3/simple/price?ids=${cryptos.map(c=>c.sym).join(',')}&vs_currencies=usd&include_24hr_change=true`);
+      wl.forEach((w,i)=>{ if(w.type!=='crypto')return; const c=d[w.sym];
+        const row=document.getElementById('wl-'+i); if(!row)return;
+        if(c){ row.querySelector('.p').textContent='$'+fmtNum(c.usd); row.querySelector('.p').classList.remove('skel');
+               row.querySelector('.c').innerHTML=chgHTML(c.usd_24h_change); }
+        else row.querySelector('.p').textContent='not found';
+      });
+    }catch(e){}
+  }
+  for(let i=0;i<wl.length;i++){
+    if(wl[i].type!=='stock')continue;
+    const row=document.getElementById('wl-'+i); if(!row)continue;
+    const paint=(q,staleT)=>{
+      row.querySelector('.p').textContent=fmtNum(q.price); row.querySelector('.p').classList.remove('skel');
+      row.querySelector('.c').innerHTML=chgHTML(q.chg);
+      if(staleT)row.querySelector('.c').innerHTML+=' <span class="sub">cached</span>';
+    };
+    const q=await fetchYahoo(wl[i].sym);
+    if(q){ paint(q); cachePut('wl-'+wl[i].sym,q); continue; }
+    const c=cacheGet('wl-'+wl[i].sym);
+    if(c) paint(c.data,c.t);
+    else { row.querySelector('.p').textContent='—'; row.querySelector('.c').innerHTML='<span class="sub">no feed — check symbol</span>'; }
+  }
+}
+document.getElementById('wl-add-btn').addEventListener('click',()=>{
+  const inp=document.getElementById('wl-input');
+  const raw=inp.value.trim(); if(!raw)return;
+  const type=document.getElementById('wl-type').value;
+  const sym=type==='crypto'?raw.toLowerCase():raw.toUpperCase();
+  const wl=LS.get('watchlist',[]);
+  if(wl.some(w=>w.sym===sym&&w.type===type)){ inp.value=''; return; }
+  if(wl.length>=25){ alert('Watchlist is capped at 25 items — remove something first.'); return; }
+  wl.push({sym,type});
+  LS.set('watchlist',wl); inp.value='';
+  renderWatchlist(); loadWatchlistPrices();
+});
+document.getElementById('wl-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter')document.getElementById('wl-add-btn').click();
+});
+
+/* ================= NOTES ================= */
+const notesEl=document.getElementById('notes');
+notesEl.value=LS.get('notes','');
+let noteT;
+notesEl.addEventListener('input',()=>{
+  clearTimeout(noteT);
+  noteT=setTimeout(()=>{ LS.set('notes',notesEl.value);
+    document.getElementById('notes-status').textContent='✓ saved '+new Date().toLocaleTimeString('en-IN'); },500);
+});
+
+/* ================= BACKUP / RESTORE ================= */
+document.getElementById('exp-btn').addEventListener('click',()=>{
+  const data={};
+  Object.keys(localStorage).filter(k=>k.startsWith('findeck_')&&!k.startsWith('findeck_cache_'))
+    .forEach(k=>data[k]=localStorage.getItem(k));
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='findeck-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  document.getElementById('backup-status').textContent='✓ backup downloaded';
+});
+document.getElementById('imp-file').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  f.text().then(t=>{
+    const d=JSON.parse(t);
+    const keys=Object.keys(d).filter(k=>k.startsWith('findeck_'));
+    if(!keys.length)throw new Error('no findeck data');
+    keys.forEach(k=>{ JSON.parse(d[k]); localStorage.setItem(k,d[k]); }); // JSON.parse validates each value
+    location.reload();
+  }).catch(()=>{ document.getElementById('backup-status').textContent='✗ not a valid FinDeck backup file'; });
+  e.target.value='';
+});
+
+/* ================= INIT ================= */
+renderTOTD(); renderModules(); renderQuiz(); renderWatchlist(); loadAll();
+
+/* test hook */
+window.__FINDECK={GLOSSARY,MODULES,QUIZ,dayIndex,
+  termOfDay:()=>GLOSSARY[dayIndex%GLOSSARY.length].t,
+  version:'1.1'};
+</script>
+</body>
+</html>
