@@ -2,7 +2,7 @@
 
 A single-file, self-contained web app for learning finance and tracking markets. No build step, no backend, no account — open `index.html` and go.
 
-**Live:** https://shoiabgoku.github.io/finance-hub/
+**Live:** https://shoiabgoku.github.io/investment/
 
 ## What's inside
 
